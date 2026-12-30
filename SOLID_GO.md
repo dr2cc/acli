@@ -6,7 +6,14 @@
 
 ## Srp — Single Responsibility Principle (Принцип единственной ответственности)
 
-**Одна структура (** в GO- **и один пакет) должна отвечать за одну зону ответственности (один актор изменений).**
+> **Формулировка:** *У модуля (класса) должна быть одна и только одна причина для изменения.* (В более поздней трактовке Мартина: **модуль должен отвечать** *перед одним и только **одним** актором — **группой пользователей** или **заказчиков***).
+
+* **Частое заблуждение:** многие думают, что принцип означает «класс или функция должны делать только одно действие». На самом деле это принцип про функции (clean code), а не про SOLID.
+* **Суть на практике:** не смешивайте в одном классе логику, нужную разным отделам или подсистемам.
+* **Пример:** класс (в случае GO- структура или пакет) `Employee` (Сотрудник) с методами `calculatePay()` (нужен бухгалтерии), `reportHours()` (нужен отделу кадров) и `saveToDatabase()` (нужен программистам/администраторам).
+  Если **бухгалтерия** (пользователь/ заказчик) изменит правила расчёта зарплаты, вы рискуете случайно сломать код сохранения в базу или отчёт для HR. Эти зоны ответственности нужно разнести по разным классам.
+
+**Одна структура (** в GO- **и один пакет) должна отвечать за одну зону ответственности (один актор изменений—** ***группа пользователей** или ****заказчиков******).***
 
 **Плохо:** структура (или пакет) смешивает бизнес-логику, работу с БД и форматирование отчёта.
 
@@ -16,9 +23,9 @@ type Employee struct {
 	Salary float64
 }
 
-func (e Employee) CalculateBonus() float64 { return e.Salary * 0.1 }
-func (e Employee) SaveToPostgres() error   { /* SQL-запрос */ return nil }
-func (e Employee) FormatHTML() string      { /* HTML-шаблон */ return "" }
+func (e Employee) calculatePay() float64 { return e.Salary * 0.1 }
+func (e Employee) saveToDatabase() error   { /* SQL-запрос */ return nil }
+func (e Employee) reportHours() string      { /* строка */ return "" }
 ```
 
 **Хорошо:** разделяем ответственности по разным структурам (а в крупных проектах — по разным пакетам: `domain`, `storage`, `report`).
@@ -30,17 +37,17 @@ type Employee struct {
 	Salary float64
 }
 
-func (e Employee) CalculateBonus() float64 { return e.Salary * 0.1 }
+func (e Employee) calculatePay() float64 { return e.Salary * 0.1 }
 
 // Отдельная ответственность — хранение
 type EmployeeRepo struct{ /* *sql.DB */ }
 
 func (r *EmployeeRepo) Save(e Employee) error { return nil }
 
-// Отдельная ответственность — представление
-type HTMLFormatter struct{}
+// Отдельная ответственность — кадровые данные
+type EmployeeHR struct{}
 
-func (f HTMLFormatter) Format(e Employee) string { return "<h1>" + e.Name + "</h1>" }
+func (f EmployeeHR) reportHours(e Employee) string { return "" }
 ```
 
 ---
@@ -235,7 +242,9 @@ type ReadWriter interface {
 
 ---
 
-## Dip — Dependency Inversion Principle (Принцип инверсии зависимостей)
+## Dip — Dependency Inversion Principle (Принцип обратной зависимости)
+
+букв. Обратного направления зависимостей. "Нижние" модули зависят от того как работа с ними реализована в верхних модулях.
 
 > **Формулировка:**
 >
